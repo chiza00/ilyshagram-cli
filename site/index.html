@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>igcli, a terminal client for IlyshaGram</title>
+  <meta name="description" content="igcli is a terminal client for the private IlyshaGram MTProto server. Chats, media, profiles, gifts, Python plugins and a CLI for scripts.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="service-strip">
+    <div class="service-strip-inner">
+      <span><strong>MTProto</strong> <code>26.97.4.152:2398</code></span>
+      <span><strong>Public web</strong> <a href="http://26.97.4.152:2401">26.97.4.152:2401</a></span>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="wordmark" href="index.html">igcli<span>IlyshaGram terminal client</span></a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="index.html" aria-current="page">Overview</a>
+        <a href="docs.html">Client guide</a>
+        <a href="plugins.html">Plugin guide</a>
+        <a href="docs.html#install">Install</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page hero">
+      <div>
+        <p class="kicker">Field manual / version 1.0.0</p>
+        <h1>A terminal client for IlyshaGram.</h1>
+        <p class="lede">
+          igcli speaks MTProto to the private IlyshaGram server at
+          <code>26.97.4.152:2398</code>. Chats, media, profiles, gifts and live
+          updates arrive through the same protocol Telegram Desktop uses. The
+          server's RSA key and home DC are read from its own server-info endpoint.
+        </p>
+        <div class="hero-actions">
+          <a class="button" href="docs.html">Read the client guide</a>
+          <a class="text-link" href="plugins.html">Plugin guide</a>
+        </div>
+        <div class="install-line">
+          <span>Runs from any folder</span>
+          <code>igcli</code>
+        </div>
+      </div>
+      <figure class="hero-figure">
+        <img src="assets/igcli-login-hero.png" width="570" height="470" alt="The igcli login screen asking for a phone number, with the IlyshaGram wordmark above the box" fetchpriority="high">
+        <figcaption>First run. Enter a phone number, or press Esc for the QR code.</figcaption>
+      </figure>
+    </section>
+
+    <section class="page section" id="capabilities">
+      <div class="section-head">
+        <span class="section-index">01</span>
+        <div>
+          <h2>What runs in the window</h2>
+          <p class="section-intro">The client covers the parts of Telegram a terminal can carry well. It leaves out voice calls, secret chats and the full stories interface.</p>
+        </div>
+      </div>
+      <ol class="ledger">
+        <li>
+          <span class="n">01</span>
+          <h3>Conversations</h3>
+          <p>Chats, groups, supergroups, channels and forums. Telegram folders, archive, pinned chats, mute, drafts and read state stay in the same view.</p>
+        </li>
+        <li>
+          <span class="n">02</span>
+          <h3>Messages</h3>
+          <p>Reply, react, edit, delete, forward and pin. New messages, edits, deletions, typing and presence land without a refresh.</p>
+        </li>
+        <li>
+          <span class="n">03</span>
+          <h3>Media</h3>
+          <p>Photos draw inside the terminal. Documents, stickers, GIFs, voice, video and albums open or download from the message. Kitty, Ghostty and iTerm2 get full images; other terminals get block graphics.</p>
+        </li>
+        <li>
+          <span class="n">04</span>
+          <h3>Profiles and gifts</h3>
+          <p>Open your own profile with <code>g m</code> and edit name, bio and username. Other profiles show bio, birthday, common chats, badges and the gift count. Saved gifts can be hidden, shown, converted to Stars or transferred, subject to the server's rules.</p>
+        </li>
+        <li>
+          <span class="n">05</span>
+          <h3>Search and CLI</h3>
+          <p>Search chats and full message history. <code>igcli chats</code>, <code>show</code>, <code>send</code>, <code>search</code> and <code>topics</code> print text or JSON Lines for scripts and agents.</p>
+        </li>
+        <li>
+          <span class="n">06</span>
+          <h3>Daemon and plugins</h3>
+          <p><code>igcli daemon install</code> keeps the account connected without a window. Python plugins add commands under <code>g p</code> and reach chats, history, profiles and gifts through declared permissions.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="page section" id="screens">
+      <div class="section-head">
+        <span class="section-index">02</span>
+        <div>
+          <h2>Profiles and collectibles</h2>
+          <p class="section-intro">The support account is public, so its profile and gifts are shown here. Your own profile uses the same overlay, with an edit action in place of open chat and mute.</p>
+        </div>
+      </div>
+      <div class="plates">
+        <figure class="plate plate-left">
+          <img src="assets/igcli-support-profile.png" width="1152" height="834" alt="A profile overlay for the support account showing badges, bio, 15 gifts and the actions open chat, mute, gifts, copy username and close">
+          <figcaption>A profile is one overlay: name, handle, presence, badges, bio, shared chats and gifts. Actions sit on the bottom border.</figcaption>
+        </figure>
+        <figure class="plate plate-right">
+          <img src="assets/igcli-support-gifts.png" width="1152" height="834" alt="The gift list for the support account showing NFT names, numbers, supply, model, pattern, backdrop and rarity">
+          <figcaption>The gift list names the NFT, its supply and the model, pattern and backdrop attributes with rarity. The same screen handles hide, show, convert and transfer.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="page section" id="keys">
+      <div class="section-head">
+        <span class="section-index">03</span>
+        <div>
+          <h2>Keys that keep you on the keyboard</h2>
+          <p class="section-intro">The client is modal like a terminal editor. Press <code>?</code> for the full map, or open the settings with <code>,</code>.</p>
+        </div>
+      </div>
+      <dl class="keys">
+        <div><dt>g m</dt><dd>your own profile</dd></div>
+        <div><dt>g p</dt><dd>installed plugin commands</dd></div>
+        <div><dt>P</dt><dd>profile of the selected person</dd></div>
+        <div><dt>g</dt><dd>gifts, inside a profile</dd></div>
+        <div><dt>e</dt><dd>edit your own profile</dd></div>
+        <div><dt>i or a</dt><dd>write in the open chat</dd></div>
+        <div><dt>/</dt><dd>search chats or messages</dd></div>
+        <div><dt>r</dt><dd>reply to the selected message</dd></div>
+        <div><dt>?</dt><dd>every keyboard shortcut</dd></div>
+        <div><dt>q</dt><dd>quit</dd></div>
+      </dl>
+    </section>
+
+    <section class="page section" id="plugins">
+      <div class="section-head">
+        <span class="section-index">04</span>
+        <div>
+          <h2>Plugins are Python files</h2>
+          <p class="section-intro">A plugin is a folder with a manifest and an entry script. igcli starts it as a child process and speaks JSON Lines over stdin and stdout. The manifest lists the permissions it may use: <code>read</code>, <code>send</code> and <code>ui</code>.</p>
+        </div>
+      </div>
+      <div class="split">
+        <div>
+          <h3>A command in a few lines</h3>
+          <pre class="code"><code>from igcli_plugin import Plugin
+
+plugin = Plugin("hello", version="1.0.0")
+
+
+@plugin.command("hello", title="Say hello")
+def hello(ctx):
+    ctx.toast("Hello from the Python plugin")
+    return "Hello, %s!" % (ctx.self_name or "there")
+
+
+if __name__ == "__main__":
+    plugin.run()</code></pre>
+          <p><a class="text-link" href="plugins.html">Read the plugin guide</a> for the manifest, the host API, the protocol and the two example plugins in the repository.</p>
+        </div>
+        <figure>
+          <img src="assets/igcli-plugins.png" width="1152" height="834" alt="The plugin menu listing two commands: chat_summary and hello, with titles and descriptions">
+          <figcaption>Commands registered by installed plugins appear under <code>g p</code>. The menu is loaded once at start, so a new plugin needs a restart.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="page section" id="install">
+      <div class="section-head">
+        <span class="section-index">05</span>
+        <div>
+          <h2>Put it on the PATH</h2>
+          <p class="section-intro">The Windows installer builds the binary from this checkout, copies it to <code>%LOCALAPPDATA%\Programs\IlyshaGram</code> and adds that folder to the user PATH.</p>
+        </div>
+      </div>
+      <div class="install-grid">
+        <ol class="steps">
+          <li>Open PowerShell in the repository and run <code>.\scripts\install-windows.ps1</code>. Open a new terminal if the current one was already running.</li>
+          <li>Run <code>igcli</code>. Enter the phone number with the country code, the login code from the server, and the cloud password if the account has one.</li>
+          <li>Press Esc on the phone screen for QR login. A number that is not on the server yet is offered account creation.</li>
+          <li>The config is <code>%USERPROFILE%\.config\igcli\config.yml</code>. State, session and the local database live in <code>%USERPROFILE%\.local\state\igcli\</code>.</li>
+        </ol>
+        <div>
+          <div class="note">
+            <p>The server is on Radmin VPN. Connect Radmin and confirm that <code>26.97.4.152</code> responds before you start igcli. The client reads the RSA key and home DC from <code>http://26.97.4.152:2398/owpengram/server-info</code>.</p>
+          </div>
+          <pre class="code"><code><span class="c"># Build and install on Windows</span>
+.\scripts\install-windows.ps1
+
+<span class="c"># Run from any folder</span>
+igcli
+
+<span class="c"># Check the installed plugin commands</span>
+igcli plugins</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-title">igcli</p>
+        <p class="footer-note">A GPL-3.0 terminal client for the private IlyshaGram server. The project grew from the open source tele TUI and kept its gotd MTProto base.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="docs.html">Client guide</a>
+        <a href="plugins.html">Plugin guide</a>
+        <a href="http://26.97.4.152:2401">Public web</a>
+        <a href="http://26.97.4.152:8080">LunaX</a>
+        <a href="LICENSE">License</a>
+        <a href="https://github.com/sorokin-vladimir/tele">Upstream tele</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

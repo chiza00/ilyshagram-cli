@@ -1,0 +1,7 @@
+{
+  "name": "hello",
+  "version": "1.0.0",
+  "description": "A minimal igcli plugin: one command and one toast.",
+  "entry": "main.py",
+  "permissions": ["ui"]
+}

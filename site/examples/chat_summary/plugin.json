@@ -1,0 +1,7 @@
+{
+  "name": "chat_summary",
+  "version": "1.0.0",
+  "description": "Read the open chat and count messages and senders.",
+  "entry": "main.py",
+  "permissions": ["read", "ui"]
+}

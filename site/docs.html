@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Client guide, igcli</title>
+  <meta name="description" content="Install igcli, log in to IlyshaGram, use the terminal client, profiles and gifts, the CLI and the background daemon.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="service-strip">
+    <div class="service-strip-inner">
+      <span><strong>MTProto</strong> <code>26.97.4.152:2398</code></span>
+      <span><strong>Public web</strong> <a href="http://26.97.4.152:2401">26.97.4.152:2401</a></span>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="wordmark" href="index.html">igcli<span>IlyshaGram terminal client</span></a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="index.html">Overview</a>
+        <a href="docs.html" aria-current="page">Client guide</a>
+        <a href="plugins.html">Plugin guide</a>
+        <a href="docs.html#install">Install</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="docs-shell">
+    <aside class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ol>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#first-login">First login</a></li>
+        <li><a href="#server">The server</a></li>
+        <li><a href="#screen">The screen and keys</a></li>
+        <li><a href="#messages">Messages</a></li>
+        <li><a href="#media">Media</a></li>
+        <li><a href="#search">Search</a></li>
+        <li><a href="#profiles-gifts">Profiles and gifts</a></li>
+        <li><a href="#settings">Settings and themes</a></li>
+        <li><a href="#cli">CLI</a></li>
+        <li><a href="#daemon">Daemon</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+      </ol>
+    </aside>
+
+    <article class="doc-main">
+      <h1>Client guide</h1>
+      <p class="lede">This guide describes igcli 1.0.0: installation, login, the terminal window, profiles and gifts, the CLI and the background daemon. The plugin system has its own <a href="plugins.html">guide</a>.</p>
+
+      <h2 id="install">Install</h2>
+      <p>The Windows installer builds the binary from this checkout and installs it for the current user. It writes to <code>%LOCALAPPDATA%\Programs\IlyshaGram</code> and adds that folder to the user PATH. Open a new terminal after it finishes.</p>
+      <pre class="code"><code><span class="c"># From the repository, in PowerShell</span>
+.\scripts\install-windows.ps1
+
+<span class="c"># From any folder afterwards</span>
+igcli version</code></pre>
+      <p>To build without the installer you need Go 1.26 or newer:</p>
+      <pre class="code"><code>go build -trimpath -ldflags "-s -w -X github.com/ilyashagram/igcli/internal/version.Version=1.0.0" -o igcli.exe ./cmd/igcli</code></pre>
+      <p>The config file is <code>%USERPROFILE%\.config\igcli\config.yml</code>. The session, local database, avatars and log live in <code>%USERPROFILE%\.local\state\igcli\</code>. The log is <code>igcli.log</code>; start with <code>igcli -e</code> for debug events.</p>
+
+      <h2 id="first-login">First login</h2>
+      <ol>
+        <li>Run <code>igcli</code>.</li>
+        <li>Enter the phone number with the country code, for example <code>+79991234567</code>.</li>
+        <li>Enter the login code the IlyshaGram server sends.</li>
+        <li>Enter the cloud password if the account has one.</li>
+      </ol>
+      <p>The code comes from the server, not from Telegram: it may be an SMS from the server operator, a LunaX message, or a fixed code when the administrator has enabled a development mode. If no code arrives, ask the server administrator how that server delivers it.</p>
+      <p>Press Esc on the phone screen to use QR login instead. A number that is not on the server yet is offered account creation after the code step.</p>
+      <div class="doc-figure">
+        <img src="assets/igcli-login.png" width="1152" height="834" alt="The igcli phone login screen with the IlyshaGram wordmark and a phone number field">
+        <figcaption>The first screen. Phone login is the default for this private server; Esc switches to the QR code.</figcaption>
+      </div>
+
+      <h2 id="server">The server</h2>
+      <p>IlyshaGram uses three addresses:</p>
+      <table>
+        <thead>
+          <tr><th>Purpose</th><th>Address</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>MTProto, used by igcli</td><td><code>26.97.4.152:2398</code></td></tr>
+          <tr><td>Public web server</td><td><code>26.97.4.152:2401</code></td></tr>
+          <tr><td>LunaX / fragment marketplace</td><td><code>26.97.4.152:8080</code></td></tr>
+        </tbody>
+      </table>
+      <p>Port 2401 serves public links and does not speak MTProto. The client connects to 2398 and reads the RSA key and home DC from <code>http://26.97.4.152:2398/owpengram/server-info</code>. An embedded key is the fallback when that endpoint is unreachable. A key rotation on the server therefore does not require a new client build.</p>
+      <p>The server is on Radmin VPN. Connect Radmin and confirm that <code>26.97.4.152</code> responds before you start the client. The config only needs the server address:</p>
+      <pre class="code"><code>telegram:
+  server: 26.97.4.152:2398
+  api_id: 0
+  api_hash: ""
+
+proxy:
+  type: direct</code></pre>
+
+      <h2 id="screen">The screen and keys</h2>
+      <p>The window has a chat list, an optional folder bar and the open chat. <code>1</code> focuses the chat list, <code>2</code> the chat, and <code>0</code> the folders. <code>h</code> and <code>l</code> move between panes. The client is modal: normal mode reads keys as commands, insert mode sends text to the composer.</p>
+      <p>These are the keys used most often:</p>
+      <table>
+        <thead>
+          <tr><th>Keys</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>j</code> <code>k</code>, <code>Down</code> <code>Up</code></td><td>move through chats or messages</td></tr>
+          <tr><td><code>Enter</code></td><td>open a chat or confirm</td></tr>
+          <tr><td><code>i</code> or <code>a</code></td><td>write in the open chat</td></tr>
+          <tr><td><code>r</code></td><td>reply</td></tr>
+          <tr><td><code>e</code></td><td>edit the selected message, or edit your profile in a profile</td></tr>
+          <tr><td><code>d</code></td><td>delete</td></tr>
+          <tr><td><code>f</code></td><td>forward</td></tr>
+          <tr><td><code>y</code></td><td>copy the message text</td></tr>
+          <tr><td><code>s</code></td><td>download the attachment</td></tr>
+          <tr><td><code>u</code></td><td>attach a file</td></tr>
+          <tr><td><code>/</code></td><td>search chats, or messages in the open chat</td></tr>
+          <tr><td><code>g /</code></td><td>search messages in every chat</td></tr>
+          <tr><td><code>?</code></td><td>the full keyboard map</td></tr>
+          <tr><td><code>,</code></td><td>settings</td></tr>
+          <tr><td><code>g m</code></td><td>your own profile</td></tr>
+          <tr><td><code>g p</code></td><td>installed plugin commands</td></tr>
+          <tr><td><code>q</code></td><td>quit</td></tr>
+        </tbody>
+      </table>
+      <div class="doc-figure">
+        <img src="assets/igcli-help.png" width="1152" height="834" alt="The keyboard shortcut overlay listing global, folder, chat list and chat pane bindings">
+        <figcaption>The help overlay groups the bindings by context and includes the profile and plugin chords added in 1.0.0.</figcaption>
+      </div>
+
+      <h2 id="messages">Messages</h2>
+      <p>Select a message and use the action keys, or press Space for the message menu. Messages that are queued while the connection is down stay in the outbox and are sent when the account reconnects. Drafts are stored locally and synchronized with the server.</p>
+      <ul>
+        <li>Reactions use short ASCII labels in the picker while sending the real emoji to the server.</li>
+        <li>Albums stay grouped. A whole album can be opened from its first item.</li>
+        <li>Unread state and read marks come from the server. Opening a chat marks it read.</li>
+        <li>Forwarding keeps the original sender label when the server provides it.</li>
+      </ul>
+
+      <h2 id="media">Media</h2>
+      <p>Media is named before it is fetched: <code>[photo]</code>, <code>[video 0:31]</code>, <code>[voice 1:12]</code>, <code>[audio Artist - Title 3:05]</code>, <code>[file report.pdf]</code>. The labels use characters that Windows 10 terminals can draw.</p>
+      <p>Photos render inside the terminal. Kitty, Ghostty and iTerm2 receive full images through their graphics protocol. Other terminals receive block graphics. Files are downloaded to the state directory and can be opened with the system handler. The media mode is a setting under <code>,</code>.</p>
+
+      <h2 id="search">Search</h2>
+      <p>From the chat list, <code>/</code> searches chat names. In the open chat, <code>/</code> searches that chat's messages, and <code>g /</code> searches every chat. The search window uses Tab to switch scope. The CLI exposes the same message search with <code>igcli search</code>.</p>
+
+      <h2 id="profiles-gifts">Profiles and gifts</h2>
+      <p><code>g m</code> opens your own profile from any pane. <code>e</code> opens the editor for first name, last name, bio and username. An empty username field keeps the current handle; clearing a username is not part of this version.</p>
+      <p><code>P</code> opens the profile of the selected person, in the chat list or in the open chat. The overlay shows the name, handle, presence, badges, bio, birthday, common chats, gift count and phone when the server's privacy settings allow it.</p>
+      <p>Inside a profile, <code>g</code> opens the gift list. The actions are on the bottom border: <code>s</code> hides or shows a gift, <code>c</code> converts a regular gift to Stars, and <code>t</code> transfers a collectible to another user by username. Conversion asks for <code>y</code> or <code>n</code> first.</p>
+      <div class="doc-figure">
+        <img src="assets/igcli-support-profile.png" width="1152" height="834" alt="A profile overlay for the support account with badges, bio, 15 gifts and profile actions">
+        <figcaption>A public profile. Your own profile swaps open chat and mute for edit and gifts, and shows the same detail fields.</figcaption>
+      </div>
+      <div class="doc-figure">
+        <img src="assets/igcli-support-gifts.png" width="1152" height="834" alt="A gift list with NFT names, numbers, supply, attributes and action hints">
+        <figcaption>Gift detail includes supply, model, pattern, backdrop, rarity, sender and date. The list actions are real RPC calls, not local changes.</figcaption>
+      </div>
+      <div class="note">
+        <p>Exporting an NFT to TON needs the account's 2FA password. This version has no password prompt for that step, so the export action is not offered. The server remains the judge of every gift action.</p>
+      </div>
+
+      <h2 id="settings">Settings and themes</h2>
+      <p><code>,</code> opens the settings overlay. It shows the server, proxy, session file, state directory, history limit, notification settings and the theme selection. Changes marked <code>[next]</code> apply to the next window or restart; settings marked <code>[read-only]</code> are shown for diagnosis.</p>
+      <p>Themes are configured in <code>config.yml</code> under <code>ui.theme.dark</code> and <code>ui.theme.light</code>. The built-in themes follow the terminal background. Keybindings can be overridden in the same file; the installed config contains a fully commented reference of every default binding.</p>
+      <div class="doc-figure">
+        <img src="assets/igcli-settings.png" width="1152" height="834" alt="The settings overlay showing server, proxy, state directory, UI, notification and theme fields">
+        <figcaption>Settings are read from the same config file the CLI uses. Read-only rows cannot be changed from the overlay.</figcaption>
+      </div>
+
+      <h2 id="cli">CLI</h2>
+      <p>The CLI acts on the account held by a running igcli or the daemon. It never asks for the phone number itself.</p>
+      <table>
+        <thead>
+          <tr><th>Command</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>igcli chats</code></td><td>list chats; <code>--unread</code>, <code>--archived</code>, <code>--folder</code>, <code>--limit</code>, <code>--json</code></td></tr>
+          <tr><td><code>igcli show CHAT</code></td><td>show messages; <code>--limit</code>, <code>--before</code>, <code>--around</code>, <code>--topic</code>, <code>--mark-read</code>, <code>--json</code></td></tr>
+          <tr><td><code>igcli send CHAT TEXT</code></td><td>send a message; <code>--topic</code>, <code>--plain</code>, <code>--no-wait</code>, <code>--ref</code>, <code>--json</code></td></tr>
+          <tr><td><code>igcli search TEXT</code></td><td>search messages; <code>--chat</code>, <code>--topic</code>, <code>--limit</code>, <code>--json</code></td></tr>
+          <tr><td><code>igcli topics CHAT</code></td><td>list forum topics; <code>--all</code>, <code>--limit</code>, <code>--json</code></td></tr>
+          <tr><td><code>igcli fragment</code></td><td>open the LunaX marketplace at <code>26.97.4.152:8080</code> in the browser</td></tr>
+          <tr><td><code>igcli plugins</code></td><td>list installed plugin commands; <code>--dir</code> inspects another folder</td></tr>
+          <tr><td><code>igcli daemon</code></td><td>host the account with no window; <code>install</code>, <code>status</code> and <code>uninstall</code></td></tr>
+        </tbody>
+      </table>
+      <pre class="code"><code>igcli chats --unread
+igcli show me --limit 5
+igcli send me "hello"
+igcli search "report" --json
+igcli topics @gophers --limit 10</code></pre>
+      <p><code>--json</code> prints one JSON object per line, which is what scripts and AI agents should read. <code>igcli agents</code> prints a short guide written for an agent driving the commands.</p>
+
+      <h2 id="daemon">Daemon</h2>
+      <p>A running window holds the account. When the window closes, the account disconnects unless a host stays alive. The daemon is that host without a window:</p>
+      <pre class="code"><code>igcli daemon install
+igcli daemon status
+igcli daemon uninstall</code></pre>
+      <p><code>daemon install</code> registers a service with the system service manager, using the binary on the PATH or the path given with <code>--path</code>. <code>daemon status</code> names the process that holds the state directory, its version, the account phase, the outbox and the last update. A service whose binary moved or whose version differs is reported with the command to register it again.</p>
+
+      <h2 id="troubleshooting">Troubleshooting</h2>
+      <h3>No igcli host</h3>
+      <p>The CLI needs a window or daemon holding the account. Run <code>igcli</code>, or install the service with <code>igcli daemon install</code>. The message names the state directory it looked at.</p>
+      <h3>The login code does not arrive</h3>
+      <p>The code is issued by IlyshaGram, not by Telegram. Ask the server administrator how the server delivers codes. A new number can create an account only when the server allows sign-up.</p>
+      <h3>The server does not answer</h3>
+      <p>Check Radmin VPN and ping <code>26.97.4.152</code>. If the server-info endpoint is temporarily down, the client falls back to the embedded RSA key and the DC in the config. Run with <code>-e</code> and read <code>igcli.log</code> for the route and connection events.</p>
+      <h3>A plugin is missing</h3>
+      <p>Plugins load once at start. Check that the folder contains <code>plugin.json</code> and the entry script, then restart igcli. Run <code>igcli plugins</code> to load the same folder without the account and see what the manifest registered. The plugin guide has the full layout.</p>
+      <h3>Images do not draw</h3>
+      <p>Full images need Kitty, Ghostty or iTerm2 with the graphics protocol enabled. Other terminals use block graphics by design. The media mode is in <code>,</code>.</p>
+
+      <div class="doc-next">
+        <a href="plugins.html">Plugin guide</a>
+        <a href="index.html#install">Install on Windows</a>
+        <a href="examples/hello/main.py">Hello plugin example</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-title">igcli</p>
+        <p class="footer-note">A GPL-3.0 terminal client for the private IlyshaGram server. The project grew from the open source tele TUI and kept its gotd MTProto base.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="index.html">Overview</a>
+        <a href="plugins.html">Plugin guide</a>
+        <a href="http://26.97.4.152:2401">Public web</a>
+        <a href="http://26.97.4.152:8080">LunaX</a>
+        <a href="LICENSE">License</a>
+        <a href="https://github.com/sorokin-vladimir/tele">Upstream tele</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

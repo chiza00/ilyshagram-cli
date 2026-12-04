@@ -1,0 +1,76 @@
+package ui
+
+import (
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	xansi "github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+
+	"github.com/ilyashagram/igcli/internal/core"
+	"github.com/ilyashagram/igcli/internal/core/project"
+	"github.com/ilyashagram/igcli/internal/ui/components"
+	"github.com/ilyashagram/igcli/internal/ui/screens"
+)
+
+func nextAccountRoot() RootModel {
+	m := NewRootModel(false)
+	m.SetLoginModel(screens.NewLoginModel())
+	return m
+}
+
+// An account that ended is replaced on screen by the next one's login, built by
+// the client itself and drawn at the size the terminal already has, and from
+// then on nothing the old model asked for arrives (#297, #309).
+func TestShell_AnEndedAccountGivesWayToTheNextOne(t *testing.T) {
+	s := NewShell(mainScreenModel(), nextAccountRoot)
+
+	next, cmd := s.Update(core.AccountEnded{Reason: core.EndLoggedOutElsewhere})
+	s = next.(Shell)
+
+	assert.NotNil(t, cmd, "the next model starts")
+	assert.Equal(t, uint64(2), s.epoch)
+	assert.Equal(t, ScreenLogin, s.root.screen)
+	assert.Equal(t, 100, s.root.width, "the terminal did not change size")
+
+	late, _ := s.Update(epochMsg{epoch: 1, msg: StatusErrMsg{Text: "late", Sev: components.SeverityError}})
+	assert.True(t, late.(Shell).root.toasts.Empty(), "the ended account is not heard from again")
+}
+
+// The person is told why they are back at the login, under the number field,
+// and how many unsent messages went with the account.
+func TestShell_TheNextLoginSaysWhyTheLastAccountEnded(t *testing.T) {
+	s := NewShell(mainScreenModel(), nextAccountRoot)
+	next, _ := s.Update(core.AccountEnded{Reason: core.EndLoggedOutElsewhere, Discarded: 3})
+
+	next, _ = next.Update(epochMsg{epoch: 2, msg: screens.AuthRequestMsg{Step: project.LoginPhone}})
+
+	view := xansi.Strip(next.View().Content)
+	assert.Contains(t, view, "This session was logged out.")
+	assert.Contains(t, view, "3 unsent messages were discarded with it.")
+}
+
+func TestLoginNotice_NamesEachEnd(t *testing.T) {
+	for reason, want := range map[core.EndReason]string{
+		core.EndLoggedOutHere:      "Logged out.",
+		core.EndLoggedOutElsewhere: "This session was logged out.",
+		core.EndAccountDeleted:     "This IlyshaGram account was deleted.",
+		core.EndKeyInvalidated:     "IlyshaGram invalidated this session's key",
+		core.EndBanned:             "Log in with another number.",
+	} {
+		assert.Contains(t, loginNotice(core.AccountEnded{Reason: reason}), want, reason)
+	}
+	assert.Contains(t, loginNotice(core.AccountEnded{Reason: core.EndLoggedOutHere, Discarded: 1}),
+		"1 unsent message was discarded with it.")
+	assert.NotContains(t, loginNotice(core.AccountEnded{Reason: core.EndLoggedOutHere}), "unsent")
+}
+
+// The tick that kept the old model's screen alive is not the new one's.
+func TestShell_ResizeAfterTheSwitchReachesTheNextModel(t *testing.T) {
+	s := NewShell(mainScreenModel(), nextAccountRoot)
+	next, _ := s.Update(core.AccountEnded{})
+
+	next, _ = next.Update(tea.WindowSizeMsg{Width: 90, Height: 30})
+
+	assert.Equal(t, 90, next.(Shell).root.width)
+}

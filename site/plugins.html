@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plugin guide, igcli</title>
+  <meta name="description" content="Write Python plugins for igcli: the manifest, the SDK, permissions, the JSON Lines protocol and the example plugins.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="service-strip">
+    <div class="service-strip-inner">
+      <span><strong>MTProto</strong> <code>26.97.4.152:2398</code></span>
+      <span><strong>Public web</strong> <a href="http://26.97.4.152:2401">26.97.4.152:2401</a></span>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="wordmark" href="index.html">igcli<span>IlyshaGram terminal client</span></a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="index.html">Overview</a>
+        <a href="docs.html">Client guide</a>
+        <a href="plugins.html" aria-current="page">Plugin guide</a>
+        <a href="docs.html#install">Install</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="docs-shell">
+    <aside class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ol>
+        <li><a href="#where">Where plugins live</a></li>
+        <li><a href="#manifest">The manifest</a></li>
+        <li><a href="#minimal">A minimal plugin</a></li>
+        <li><a href="#context">Command context</a></li>
+        <li><a href="#sdk">Host API</a></li>
+        <li><a href="#permissions">Permissions</a></li>
+        <li><a href="#protocol">Protocol</a></li>
+        <li><a href="#examples">Examples</a></li>
+        <li><a href="#testing">Testing</a></li>
+        <li><a href="#limits">Limits</a></li>
+      </ol>
+    </aside>
+
+    <article class="doc-main">
+      <h1>Plugin guide</h1>
+      <p class="lede">A plugin is a Python program that adds commands to igcli. The client starts it as a child process, reads the commands it registers, and speaks JSON Lines with it over stdin and stdout. The manifest decides which parts of the account the plugin may touch.</p>
+
+      <div class="doc-figure">
+        <img src="assets/igcli-plugin-output.png" width="1152" height="834" alt="A plugin result overlay showing Hello, with the toast Hello from the Python plugin in the corner">
+        <figcaption>The hello example returns a result and calls <code>ctx.toast</code>. Both are visible in the client: a result overlay and a toast.</figcaption>
+      </div>
+
+      <h2 id="where">Where plugins live</h2>
+      <p>By default igcli reads one folder at start:</p>
+      <pre class="code"><code>%USERPROFILE%\.config\igcli\plugins\&lt;plugin-name&gt;\</code></pre>
+      <p>Set <code>IGCLI_PLUGINS_DIR</code> to use another folder. <code>igcli plugins --dir PATH</code> loads the same manifests without opening an account, which is the quickest way to debug a plugin before a restart.</p>
+      <pre class="code"><code>plugins/
+  hello/
+    plugin.json
+    main.py
+  chat_summary/
+    plugin.json
+    main.py</code></pre>
+      <p>A plugin folder needs a manifest and an entry script. Files the plugin imports can live beside them. igcli adds its embedded SDK to <code>PYTHONPATH</code> before the process starts, so <code>import igcli_plugin</code> works without a package install.</p>
+
+      <h2 id="manifest">The manifest</h2>
+      <p><code>plugin.json</code> describes the plugin and its authority:</p>
+      <pre class="code"><code>{
+  "name": "chat_summary",
+  "version": "1.0.0",
+  "description": "Read the open chat and count messages and senders.",
+  "entry": "main.py",
+  "permissions": ["read", "ui"]
+}</code></pre>
+      <table>
+        <thead>
+          <tr><th>Field</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>short name used in the menu and in the command identity; the folder name when omitted</td></tr>
+          <tr><td><code>version</code></td><td>plugin version string</td></tr>
+          <tr><td><code>description</code></td><td>short description for the plugin menu</td></tr>
+          <tr><td><code>entry</code></td><td>entry script relative to the plugin folder; <code>main.py</code> when omitted</td></tr>
+          <tr><td><code>permissions</code></td><td>array of <code>read</code>, <code>send</code>, <code>ui</code>, or <code>*</code></td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="minimal">A minimal plugin</h2>
+      <pre class="code"><code>from igcli_plugin import Plugin
+
+plugin = Plugin("hello", version="1.0.0", description="Minimal igcli plugin")
+
+
+@plugin.command("hello", title="Say hello", description="Show a toast and a result")
+def hello(ctx):
+    ctx.toast("Hello from the Python plugin")
+    return "Hello, %s!\nThe plugin protocol is working." % (ctx.self_name or "there")
+
+
+if __name__ == "__main__":
+    plugin.run()</code></pre>
+      <p>Put this in <code>main.py</code>, add a manifest with <code>"permissions": ["ui"]</code>, restart igcli and press <code>g p</code>. The command runs in a child process. A crash, a timeout or a malformed line is reported in the client and does not stop the window.</p>
+
+      <h2 id="context">Command context</h2>
+      <p>The handler receives a <code>Context</code> for the moment the command was started:</p>
+      <table>
+        <thead>
+          <tr><th>Field</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>chat_id</code></td><td>id of the open chat, <code>0</code> when no chat is open</td></tr>
+          <tr><td><code>chat_title</code></td><td>title of the open chat</td></tr>
+          <tr><td><code>message_id</code></td><td>id of the selected message, <code>0</code> when nothing is selected</td></tr>
+          <tr><td><code>message_text</code></td><td>text of the selected message</td></tr>
+          <tr><td><code>self_id</code></td><td>id of the signed-in account</td></tr>
+          <tr><td><code>self_name</code></td><td>display name of the signed-in account</td></tr>
+          <tr><td><code>self_username</code></td><td>username without the <code>@</code></td></tr>
+        </tbody>
+      </table>
+      <p>The context is a snapshot. There is no event subscription in this version, so a command sees the chat as it was when the command was invoked.</p>
+
+      <h2 id="sdk">Host API</h2>
+      <p>The bundled SDK exposes these calls on <code>ctx</code>:</p>
+      <table>
+        <thead>
+          <tr><th>Call</th><th>Returns</th><th>Permission</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>ctx.toast(text)</code></td><td>nothing; a short notice in the window</td><td><code>ui</code></td></tr>
+          <tr><td><code>ctx.chats(limit=30)</code></td><td>array of chat objects</td><td><code>read</code></td></tr>
+          <tr><td><code>ctx.history(chat_id, before=0, limit=20)</code></td><td>array of message objects, oldest first</td><td><code>read</code></td></tr>
+          <tr><td><code>ctx.send(chat_id, text)</code></td><td>queues a message</td><td><code>send</code></td></tr>
+          <tr><td><code>ctx.profile(user_id)</code></td><td>user object</td><td><code>read</code></td></tr>
+          <tr><td><code>ctx.gifts(user_id=0, offset="", limit=30)</code></td><td>gift page object</td><td><code>read</code></td></tr>
+        </tbody>
+      </table>
+      <p>Chat objects carry <code>id</code>, <code>title</code>, <code>username</code>, <code>kind</code>, <code>unread</code>, <code>mentions</code>, <code>muted</code>, <code>archived</code> and <code>is_forum</code>. Message objects carry <code>id</code>, <code>chat_id</code>, <code>sender_id</code>, <code>sender_name</code>, <code>text</code>, <code>date</code>, <code>out</code>, <code>topic_id</code>, <code>reply_to</code>, <code>edited</code> and an optional <code>media</code> label. Profile objects carry the fields the profile overlay shows, including <code>bio</code>, <code>presence</code>, <code>common_chats</code>, <code>stargifts_count</code> and the badges. Gift pages carry <code>gifts</code>, <code>count</code> and <code>next_offset</code>; each gift carries its title, number, supply, attributes, addresses and action flags.</p>
+
+      <h2 id="permissions">Permissions</h2>
+      <table>
+        <thead>
+          <tr><th>Permission</th><th>Opens</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>read</code></td><td>chats, history, profiles, gifts</td></tr>
+          <tr><td><code>send</code></td><td><code>messages.send</code></td></tr>
+          <tr><td><code>ui</code></td><td><code>ui.toast</code></td></tr>
+          <tr><td><code>*</code></td><td>everything above</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <p>The manifest limits the igcli host API, not Python itself. A plugin runs with your Windows user's file and network access. Install only plugins you trust. There is no sandbox in 1.0.0.</p>
+      </div>
+
+      <h2 id="protocol">Protocol</h2>
+      <p>The host and the plugin exchange one JSON object per line. The host starts the plugin once and reuses the process for later commands. On start it sends a hello request:</p>
+      <pre class="code"><code>{"jsonrpc":"2.0","id":1001,"method":"hello","params":{"protocol":1,"host":"igcli"}}</code></pre>
+      <p>The plugin answers with its name, version and registered commands. A command run then looks like this:</p>
+      <pre class="code"><code>{"jsonrpc":"2.0","id":1002,"method":"command.run","params":{"command":"hello","context":{"chat_id":123,"chat_title":"Team","self":{"id":7,"name":"Ada","username":"ada"}}}}</code></pre>
+      <p>A result can be a string or any JSON value. A string is shown as text; other values are shown as indented JSON. A plugin calls the host with its own request:</p>
+      <pre class="code"><code>{"jsonrpc":"2.0","id":-1,"method":"chats.list","params":{"limit":30}}</code></pre>
+      <p>The host answers with <code>result</code> or <code>error</code>. Host ids start at 1000; the SDK uses negative ids, so the two sides cannot confuse an answer to one with an answer to the other. A permission the manifest did not grant comes back as an error, not as account data.</p>
+
+      <h2 id="examples">Examples</h2>
+      <h3>Hello</h3>
+      <p>The minimal plugin above lives in <a href="examples/hello/main.py">examples/hello</a>. Its manifest declares only <code>ui</code>, because it shows a toast and returns a string without reading the account.</p>
+      <h3>Chat summary</h3>
+      <p>The second example reads the open chat and counts messages and senders. Its manifest declares <code>read</code> and <code>ui</code>:</p>
+      <pre class="code"><code>from collections import Counter
+from igcli_plugin import Plugin
+
+plugin = Plugin("chat_summary", version="1.0.0")
+
+
+@plugin.command("summary", title="Summarize this chat")
+def summary(ctx):
+    if not ctx.chat_id:
+        return "Open a chat first."
+    messages = ctx.history(ctx.chat_id, limit=50)
+    senders = Counter((m.get("sender_name") or "unknown") for m in messages)
+    lines = ["Recent messages: %d" % len(messages), "Most active senders:"]
+    for name, count in senders.most_common(5):
+        lines.append("  %s: %d" % (name, count))
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    plugin.run()</code></pre>
+      <p>Both examples are in the repository under <code>plugins/examples</code>. They are meant to be copied and changed, not installed as a package.</p>
+
+      <h2 id="testing">Testing</h2>
+      <p>Run the manifest through the same loader the client uses:</p>
+      <pre class="code"><code>igcli plugins
+igcli plugins --dir .\plugins\examples</code></pre>
+      <p>The command prints the plugin directory and every registered command. A plugin that does not appear is skipped; start igcli with <code>-e</code> and read <code>%USERPROFILE%\.local\state\igcli\igcli.log</code> for the reason. Common causes are a missing <code>plugin.json</code>, a missing entry file, no Python interpreter, or a syntax error in the entry script.</p>
+      <p>The repository also has Go tests for the manager and the SDK protocol. They start a real Python process and exercise a read permission and a denied permission. Run them with <code>go test ./internal/plugins</code>.</p>
+
+      <h2 id="limits">Limits</h2>
+      <ul>
+        <li>Plugins load when the window starts. A new plugin needs a restart.</li>
+        <li>A plugin gets one command at a time inside one window. Each window starts its own manager and its own plugin processes; there is no shared host process between windows.</li>
+        <li>A command and its host calls must finish within 20 seconds. After that the manager reports a timeout and the result is dropped.</li>
+        <li>There is no event API for incoming messages in 1.0.0. Commands read the context at the moment they run.</li>
+        <li><code>args: "text"</code> is accepted in a command registration, but there is no separate text prompt yet. Use the selected message or a custom flow through toasts and results.</li>
+        <li>There is no install command and no remote registry. A plugin is a folder you put on disk yourself.</li>
+        <li>The SDK is embedded in the binary and placed on <code>PYTHONPATH</code>; it is not a pip package.</li>
+      </ul>
+
+      <div class="doc-next">
+        <a href="docs.html">Client guide</a>
+        <a href="examples/hello/main.py">Hello example</a>
+        <a href="examples/chat_summary/main.py">Chat summary example</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-title">igcli</p>
+        <p class="footer-note">A GPL-3.0 terminal client for the private IlyshaGram server. The project grew from the open source tele TUI and kept its gotd MTProto base.</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="index.html">Overview</a>
+        <a href="docs.html">Client guide</a>
+        <a href="http://26.97.4.152:2401">Public web</a>
+        <a href="http://26.97.4.152:8080">LunaX</a>
+        <a href="LICENSE">License</a>
+        <a href="https://github.com/sorokin-vladimir/tele">Upstream tele</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

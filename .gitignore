@@ -1,0 +1,49 @@
+# AI tools
+.claude/
+docs/superpowers/
+.superpowers/
+TODO.md
+.code-review-graph/
+.kiro/
+.cursorrules
+.mcp.json
+.opencode.json
+.windsurfrules
+AGENTS.md
+!cmd/igcli/agents.md
+CLAUDE.md
+CONTEXT.md
+GEMINI.md
+
+
+# App config
+.env
+.config/
+*.log
+docs/code-review*.md
+docs/*.sh
+docs/spec.md
+docs/adr/*.md
+
+# Local credentials and state
+/config.yml
+/session.json
+/state.db
+/state.db-*
+*.session
+
+# Python plugin cache
+__pycache__/
+*.pyc
+
+.DS_Store
+
+# Dev build
+/igcli
+/result
+
+# GoReleaser output
+/dist/
+
+demo.gif
+!assets/demo.gif

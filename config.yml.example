@@ -1,0 +1,92 @@
+# The IlyshaGram MTProto listener. 2401 is the public web port; 2398 speaks
+# MTProto. The client reads the server's RSA key and home DC from
+# http://<server>/owpengram/server-info.
+telegram:
+  server: 26.97.4.152:2398
+  # Leave both out to use the app key built into the binary. The IlyshaGram
+  # server accepts it; set your own only if the operator requires one.
+  # api_id: 123456
+  # api_hash: "your api hash"
+
+# How igcli reaches IlyshaGram. Direct is the right answer over Radmin VPN.
+# type takes auto, direct, mtproto or socks5; the route applies to every
+# connection, downloads included, and changes take effect on restart.
+# See the Proxy section of docs/configuration.md.
+proxy:
+  type: direct
+#
+# proxy:
+#   type: mtproto
+#   server: 127.0.0.1
+#   port: 1443
+#   # As the proxy published it: hex or base64url, plain, dd or ee.
+#   secret: ee0123456789abcdef0123456789abcdef6578616d706c652e636f6d
+#
+# proxy:
+#   type: socks5
+#   server: 10.0.0.1
+#   port: 1080
+#   username: me       # both or neither
+#   password: hunter2
+
+# Where this account's state lives: the Telegram session, the local database,
+# and the lock that keeps a second instance out. Defaults to
+# $XDG_STATE_HOME/igcli, or ~/.local/state/igcli when that is unset.
+# state_dir: ~/.local/state/igcli
+
+ui:
+  history_limit: 50
+
+  # Ask before quitting. With this on, q, ctrl+c and ctrl+q open a small
+  # confirmation instead of closing igcli at once; y or enter quits, n, esc or q
+  # cancels, and a modifier quit binding (ctrl+c, ctrl+q) pressed again quits
+  # without asking.
+  confirm_quit: false
+
+  # Themes. Leaving this out gives the built-in igcli-dark and igcli-light,
+  # switched by the terminal background. Name one theme to use it whatever the
+  # background is, or fill the slots one at a time. Eight ported palettes ship
+  # inside the binary and resolve by name with nothing installed: catppuccin-
+  # macchiato, dracula, gruvbox-dark, nord, tokyonight-night, tokyonight-moon,
+  # tokyonight-day, seoul256-light. Your own live in
+  # ~/.config/igcli/themes/<name>.yml — see docs/themes.md.
+  #
+  # theme: gruvbox-dark
+  #
+  # theme:
+  #   dark: gruvbox-dark
+  #   light: solarized-light
+
+  # A new message reaches you two ways, switched separately here. Neither
+  # switch touches the chat list: with both off, the row still highlights and
+  # the chat still moves up.
+  notifications:
+    desktop: true   # hand it to the OS notification service
+    toast: true     # draw it in a corner of igcli's own window
+    # What a notification says, rather than where it goes: false sends the
+    # sender's name and no message text, to both of the above.
+    preview: true
+
+  # Where toasts appear. Errors, warnings and confirmations go to error_zone;
+  # notifications go to notify_zone. Both take bottom-right or top-right, and
+  # naming the same corner for both stacks them together. The bottom-left
+  # corner is not offered: it is kept for the key-press overlay.
+  toasts:
+    error_zone: bottom-right
+    notify_zone: top-right
+    max_visible: 3  # per corner; the rest are counted, not drawn
+
+photos:
+  eager_full_quality: true  # download full resolution in background on chat open
+
+avatars:
+  disk_cache_size: 16777216  # 16 MB; people's pictures, budgeted apart from chat media
+
+keybindings:
+  chatlist:
+    open: enter
+    search: /
+  chat:
+    reply: r
+    edit: e
+    delete: d
